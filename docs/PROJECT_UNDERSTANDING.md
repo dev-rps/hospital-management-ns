@@ -1,86 +1,125 @@
-# Project Understanding and Viva Preparation Guide
+# Project Understanding Guide — Hospital Departmental Network
 
-This document explains the **Hospital Departmental Network** project in clear, direct language so every team member can understand, demonstrate, and defend every engineering choice during the B.Tech CSE PBL viva.
+This guide explains every concept behind the **Hospital Departmental Network** in plain English so students can understand how the entire system works as one connected network before presenting or defending it.
 
-## 1. Core Networking Concepts Explained Simply
+For viva practice questions and a two-minute presentation script, see [`docs/VIVA_PREPARATION.md`](VIVA_PREPARATION.md).
 
-- **VLAN (Virtual Local Area Network):** Logically splits a physical switch into separate broadcast domains. Even though `OPD`, `ICU`, and `Pathology` share the `CLINICAL` switch, a broadcast frame from `OPD` stays inside VLAN 10 and never disturbs `ICU` (VLAN 20) or `Pathology` (VLAN 30).
-- **Access Port vs. Trunk Port:**
-  - An **access port** connects one end device (PC or server) and belongs to exactly one VLAN. It sends untagged Ethernet frames.
-  - A **trunk port** connects switches to switches or to a router and carries multiple VLANs across one cable using **IEEE 802.1Q** 4-byte tags to identify which VLAN each frame belongs to.
-- **IPv4 Subnetting (`/27`):** Starting from `192.168.10.0/24` (256 addresses), we need 7 subnets (6 departments + 1 server). Borrowing 3 host bits creates `2^3 = 8` equal subnets of 32 addresses each (`255.255.255.224`). Subtracting the network and broadcast addresses leaves 30 usable host IPs per subnet. The 8th subnet (`192.168.10.224/27`) is reserved for future hospital expansion.
-- **Router-on-a-Stick (RoaS):** Devices in different VLANs cannot communicate directly at Layer 2. Instead of buying a router with 7 separate physical Ethernet ports, we create 7 logical **subinterfaces** (`G0/0.10` through `G0/0.70`) on one physical port (`G0/0`) of Cisco 2911 `R1`. Each subinterface acts as the default gateway for one VLAN.
-- **DHCP (DORA Process):** Dynamically assigns IP address, subnet mask, and default gateway to all 12 client PCs using four messages: **D**iscover (client broadcasts), **O**ffer (router proposes IP), **R**equest (client accepts), **A**cknowledgment (router confirms lease). The first 9 usable IPs per subnet (gateway + 8 static reserve IPs) are excluded so DHCP never assigns them.
-- **Extended IPv4 ACL (`ACL_RECORDS_OUT`):** Filters traffic by source IP, destination IP, and protocol. Applied **outbound** on `R1 G0/0.70` so every packet heading to the Records Server is checked at one central routing point.
+---
 
-## 2. How All Components Work Together
+## 1. What Problem Does This Project Solve?
 
-1. **Access Layer (`CLINICAL` and `SERVICES` switches):** Connect client PCs via access ports assigned to department VLANs (`10–30` and `40–60`).
-2. **Core Layer (`CORE` switch):** Connects both access switches and the `RECORDS` server (VLAN 70) to router `R1` using IEEE 802.1Q trunks.
-3. **Layer 3 Gateway (`R1`):** Terminates all 7 VLANs via subinterfaces, answers DHCP requests for VLANs 10–60, routes inter-VLAN traffic, and enforces `ACL_RECORDS_OUT` on egress toward VLAN 70.
-4. **Records Server (`RECORDS`):** Holds a static IP (`192.168.10.194/27`) so authorized clinical departments always have a stable HTTP destination.
+Imagine a hospital where doctors, ICU nurses, lab technicians, pharmacists, receptionists, and administrators all plug into one large, shared switch with no separation. Two problems appear immediately:
 
-## 3. Key Cisco IOS Commands Reference
+- **Noise:** Broadcast messages from every computer travel to every other computer.
+- **No access boundary:** Any ordinary desk computer can open the patient-records server, even when that department has no reason to view full clinical records.
 
-| Command | Where Used | Purpose |
-|---|---|---|
-| `vlan 10` / `name OPD` | Switches | Creates VLAN 10 and assigns a descriptive name. |
-| `switchport mode access` / `switchport access vlan 10` | Switches | Places an end-device port into VLAN 10. |
-| `switchport mode trunk` / `switchport trunk allowed vlan 10,20,30` | Switches | Enables 802.1Q trunking and restricts allowed VLANs. |
-| `spanning-tree portfast` | Switches | Skips listening/learning delays on PC ports so DHCP succeeds quickly. |
-| `encapsulation dot1Q 10` | Router `R1` | Binds subinterface `G0/0.10` to IEEE 802.1Q VLAN tag 10. |
-| `ip dhcp excluded-address 192.168.10.1 192.168.10.9` | Router `R1` | Reserves the gateway and 8 static IPs from DHCP leasing. |
-| `ip dhcp pool POOL_OPD` | Router `R1` | Defines the DHCP subnet and `default-router` for OPD. |
-| `ip access-list extended ACL_RECORDS_OUT` | Router `R1` | Creates a named extended IPv4 ACL for server protection. |
-| `ip access-group ACL_RECORDS_OUT out` | Router `R1` | Applies the ACL outbound on `G0/0.70` toward VLAN 70. |
-| `show vlan brief` / `show interfaces trunk` | Switches | Verifies VLAN membership and active trunk links. |
-| `show ip dhcp binding` | Router `R1` | Lists active IP-to-MAC DHCP leases. |
-| `show access-lists` | Router `R1` | Displays ACL rules and hit/match counters. |
+This project solves both problems using standard enterprise networking tools: **VLANs** to separate departments, **`/27` IPv4 subnetting** to give each department its own address block, **Router-on-a-Stick** to connect them cleanly, **DHCP** to assign addresses automatically, and an **extended IPv4 ACL** to block unauthorized departments from reaching the records server.
 
-## 4. End-to-End Packet Flow Summary
+## 2. Why a Hospital Requires Departmental Separation
 
-- **Authorized Flow (`OPD-PC1` → `RECORDS`):** `OPD-PC1` sends packet to its default gateway (`192.168.10.1`). `CLINICAL` tags it VLAN 10 and trunks it to `CORE`, which trunks it to `R1`. `R1` routes from `G0/0.10` to `G0/0.70`, evaluates `ACL_RECORDS_OUT`, matches `seq 10 (permit)`, and forwards to `RECORDS` (`192.168.10.194`). Reply returns via `R1` with no inbound ACL on `G0/0.70`.
-- **Unauthorized Flow (`RECEP-PC1` → `RECORDS`):** `RECEP-PC1` sends packet to `192.168.10.129`. It arrives tagged VLAN 50 on `R1`. `R1` attempts to route it out `G0/0.70`, evaluates `ACL_RECORDS_OUT`, matches `seq 50 (deny)`, and drops the packet before it ever enters VLAN 70.
+In this educational model, departments have different operational roles:
 
-## 5. Twenty Likely Viva Questions and Concise Answers
+- **Clinical departments (OPD, ICU, Pathology):** Require access to the patient-records server (`192.168.10.194`) for consultation, critical care, and diagnostic work.
+- **Support departments (Pharmacy, Reception, Administration):** Require ordinary network connectivity for daily operations, but do **not** require full clinical records access in this model.
 
-1. **Why did you use VLANs instead of putting all 12 PCs on one flat LAN?**
-   To isolate each department's broadcast domain, reduce unnecessary broadcast traffic, and separate clinical departments from administrative and server segments without buying six separate switches.
-2. **Why `/27` subnetting instead of `/24` per department?**
-   Using `/27` divides a single `192.168.10.0/24` block into 8 efficient subnets of 30 usable hosts each, matching the small department size while leaving one `/27` (`192.168.10.224/27`) reserved for expansion.
-3. **How do you calculate usable hosts in a `/27` subnet?**
-   Remaining host bits = `32 - 27 = 5`. Total addresses = `2^5 = 32`. Subtracting 1 network address and 1 broadcast address leaves `32 - 2 = 30` usable hosts.
-4. **What is the wildcard mask for `/27` and why do ACLs use it?**
-   The subnet mask is `255.255.255.224`, so the wildcard mask is `255.255.255.255 - 255.255.255.224 = 0.0.0.31`. A `0` bit means "must match" and a `1` bit means "ignore."
-5. **What is Router-on-a-Stick?**
-   An inter-VLAN routing method where one physical router interface connects to a switch trunk and hosts multiple logical 802.1Q subinterfaces, one per VLAN.
-6. **What is the purpose of IEEE 802.1Q?**
-   It inserts a 4-byte VLAN tag into Ethernet frames on trunk links so switches and routers know which VLAN each frame belongs to.
-7. **Why wasn't `switchport trunk encapsulation dot1q` used on the Cisco 2960 switches?**
-   Catalyst 2960 switches only support IEEE 802.1Q (not ISL), so Cisco IOS on 2960 does not require or accept that command.
-8. **Why do we exclude `.1`–`.9` from OPD's DHCP pool instead of just `.1`?**
-   `.1` is the router gateway and `.2`–`.9` are 8 reserved usable addresses set aside for future static devices (printers, scanners, APs) without conflicting with DHCP.
-9. **What are the four steps of DHCP?**
-   DORA: Discover, Offer, Request, and Acknowledgment.
-10. **Why does the Records Server use a static IP instead of DHCP?**
-    Clients and ACL rules rely on a predictable, unchanging destination IP (`192.168.10.194`). A changing DHCP lease would break both access and ACL policies.
-11. **Why is `ACL_RECORDS_OUT` applied outbound on `G0/0.70`?**
-    Every packet entering the server VLAN from any department must egress `G0/0.70`. Placing one ACL there avoids duplicating the same rules across six inbound subinterfaces.
-12. **What is the difference between a standard ACL and an extended ACL?**
-    Standard ACLs filter only by source IP; extended ACLs filter by source IP, destination IP, protocol, and port numbers.
-13. **Why did you add explicit `deny` statements before the implicit `deny ip any any`?**
-    Packet Tracer displays match counters reliably on explicit rules, making verification (`T08`) clear while preserving identical security behavior.
-14. **Does the ACL block Reception from pinging OPD?**
-    No. Traffic from Reception (VLAN 50) to OPD (VLAN 10) is routed between `G0/0.50` and `G0/0.10` and never egresses `G0/0.70`.
-15. **Does the ACL block Pharmacy from pinging its own gateway (`192.168.10.97`)?**
-    No. Packets addressed to the gateway terminate on `R1` itself and do not exit `G0/0.70`.
-16. **Why did you use `permit ip` instead of only `permit tcp ... eq 80`?**
-    Because the proposal's test plan (`T05`/`T06`) tests both ICMP (`ping`) and HTTP. In production, we would restrict it strictly to HTTPS (`tcp ... eq 443`).
-17. **What happens if a router's physical interface `G0/0` is left `shutdown`?**
-    All subinterfaces (`G0/0.10`–`G0/0.70`) remain down even if they have IP addresses configured, breaking all DHCP and inter-VLAN routing.
-18. **Why is `spanning-tree portfast` useful on PC access ports?**
-    It lets access ports transition immediately to forwarding state, preventing DHCP requests from timing out while waiting for STP listening/learning timers.
-19. **What is the difference between your Python validator and Packet Tracer testing?**
-    The Python validator statically checks IP math, overlaps, DHCP ranges, ACL rule logic, and config consistency. Only Packet Tracer simulates actual Ethernet frames, ARP, DHCP DORA, routing, and live ACL drops.
-20. **What are the main security limitations of this design?**
-    No user authentication (anyone plugging into an OPD port can reach records), plain HTTP instead of HTTPS, single point of failure (`R1` and `CORE`), no port security/802.1X, and no centralized logging/monitoring.
+Separating them into distinct networks makes traffic easier to manage, limits broadcast scope, and allows a router to apply clear permit/deny policies per department.
+
+## 3. How LANs and VLANs Work
+
+A **LAN (Local Area Network)** connects devices in the same area so they can exchange Ethernet frames directly. Normally, all ports on a single switch belong to one broadcast domain.
+
+A **VLAN (Virtual LAN)** divides one physical switch into multiple independent virtual switches. Even though `OPD-PC1` (VLAN 10), `ICU-PC1` (VLAN 20), and `PATH-PC1` (VLAN 30) plug into the same `CLINICAL` switch, they cannot hear each other's broadcasts or communicate directly at Layer 2.
+
+## 4. Why Subnetting Is Necessary
+
+Without subnetting, all devices share one large IPv4 network (`192.168.10.0/24`). Because each VLAN is a separate logical LAN, **each VLAN must have its own unique IPv4 subnet** so a router can identify which department sent a packet and forward it correctly. Subnetting also avoids wasting IP addresses when departments are small.
+
+## 5. How `/27` Subnetting Was Calculated
+
+We start with `192.168.10.0/24` (256 total addresses, 8 host bits available in the last octet). We need **7 subnets** (6 departments + 1 server):
+
+1. **Choose borrowed bits:** `2^2 = 4` (too few), `2^3 = 8` (enough for 7 active subnets plus 1 reserved). So we borrow **3 host bits**.
+2. **Calculate prefix length:** `24 + 3 = /27`.
+3. **Calculate subnet mask:** Three `1` bits followed by five `0` bits in the last octet = `11100000` = `224`. So the mask is **`255.255.255.224`**.
+4. **Calculate block size:** `256 − 224 = 32` addresses per subnet.
+5. **Calculate usable hosts:** `2^5 − 2 = 30` usable hosts (subtracting the network address and the broadcast address).
+6. **Calculate wildcard mask (for ACLs):** `255.255.255.255 − 255.255.255.224 = 0.0.0.31`.
+
+This produces eight clean blocks: `.0`, `.32`, `.64`, `.96`, `.128`, `.160`, `.192` (Records Server), and `.224` (Reserved for future expansion).
+
+## 6. How Access Ports and Trunk Ports Differ
+
+- **Access port:** Connects one end device (a PC or server). It belongs to **one VLAN** and carries **untagged** Ethernet frames. The PC does not know or care what VLAN it is in.
+  - *Example:* `CLINICAL F0/1` connects `OPD-PC1` and is assigned solely to VLAN 10.
+- **Trunk port:** Connects a switch to another switch or to a router. It carries **multiple VLANs** across one cable using **IEEE 802.1Q tags** (a 4-byte VLAN ID inserted inside the Ethernet frame header) so the receiving device knows which VLAN each frame belongs to.
+  - *Example:* `R1 G0/0` ↔ `CORE G0/1` carries VLANs `10, 20, 30, 40, 50, 60, 70`.
+
+## 7. How Router-on-a-Stick Works
+
+Devices in different VLANs cannot talk to each other through a Layer 2 switch alone. They need a **Layer 3 router**.
+
+Instead of plugging seven separate cables into seven physical router ports, **Router-on-a-Stick** uses one physical cable (`R1 G0/0` ↔ `CORE G0/1`) and divides `G0/0` into seven logical **subinterfaces**: `G0/0.10`, `G0/0.20`, `G0/0.30`, `G0/0.40`, `G0/0.50`, `G0/0.60`, and `G0/0.70`. Each subinterface reads its matching 802.1Q VLAN tag and acts as that department's default gateway (`.1`, `.33`, `.65`, `.97`, `.129`, `.161`, `.193`).
+
+## 8. How DHCP Automatically Assigns IP Addresses
+
+Typing IP addresses manually on every PC is slow and error-prone. **DHCP (Dynamic Host Configuration Protocol)** automates this using the four-step **DORA** handshake:
+
+1. **Discover:** A newly booted PC broadcasts "I need an IP address."
+2. **Offer:** Router `R1` offers an available IP from that VLAN's pool (`POOL_OPD`, etc.).
+3. **Request:** The PC asks to accept the offered address.
+4. **Acknowledgment:** `R1` confirms the lease along with subnet mask `255.255.255.224` and the matching default gateway.
+
+In each department, the first nine usable addresses (gateway + 8 static reserve IPs) are **excluded** via `ip dhcp excluded-address` so DHCP never hands them out.
+
+## 9. Why the Records Server Uses a Static IP Address
+
+The `RECORDS` server always uses **`192.168.10.194/27`** with gateway **`192.168.10.193`**. If a server used DHCP, its IP address could change after a reboot, breaking both user bookmarks (`http://192.168.10.194`) and any ACL rule targeting `host 192.168.10.194`. Servers should always have predictable, static addresses.
+
+## 10. How HTTP Communication Works
+
+When an authorized user types `http://192.168.10.194` in the Packet Tracer web browser:
+
+1. The PC opens a **TCP connection** to port `80` on `192.168.10.194`.
+2. It sends an **HTTP GET** request for `index.html`.
+3. The `RECORDS` server responds with the HTML file (`server/index.html`) containing the fictitious demonstration table.
+4. The browser renders the page.
+
+Because this is an isolated academic simulation, plain HTTP is used. Real hospitals must use **HTTPS (TLS)** to encrypt traffic.
+
+## 11. How Extended ACLs Permit and Deny Traffic
+
+An **Access Control List (ACL)** is an ordered list of permit and deny rules checked **top to bottom**. The first matching rule decides the packet's fate; if nothing matches, an invisible **implicit `deny ip any any`** drops the packet.
+
+A **standard ACL** only checks the source IP address. An **extended ACL** checks source IP, destination IP, protocol, and optionally port numbers. Our named extended ACL `ACL_RECORDS_OUT` allows OPD (`192.168.10.0/27`), ICU (`192.168.10.32/27`), and Pathology (`192.168.10.64/27`) to reach `host 192.168.10.194`, then explicitly denies Pharmacy, Reception, Administration, and any other source toward VLAN 70 (`192.168.10.192/27`).
+
+## 12. Why the ACL Is Applied Outbound on VLAN 70
+
+Think of `R1 G0/0.70` as the single doorway into the Records Server room:
+
+- Checking badges **outbound at that single doorway** (`ip access-group ACL_RECORDS_OUT out`) filters every department's traffic toward the server in **one place**.
+- It avoids copying the same ACL onto six separate inbound departmental subinterfaces.
+- It does **not** block Reception (VLAN 50) from pinging OPD (VLAN 10), because that traffic never passes through the `G0/0.70` doorway.
+
+## 13. How Packets Travel from a Departmental PC to the Records Server
+
+### Authorized Case (`OPD-PC1` → `RECORDS`)
+1. `OPD-PC1` sees `192.168.10.194` is outside its `/27` subnet, so it sends the frame to its default gateway (`192.168.10.1`).
+2. `CLINICAL` receives the untagged frame on `F0/1`, tags it **VLAN 10**, and forwards it over trunk `F0/24` to `CORE F0/1`.
+3. `CORE` trunks the VLAN 10 frame out `G0/1` to `R1 G0/0`.
+4. `R1` receives it on subinterface `G0/0.10`, looks up `192.168.10.194` in its routing table, and chooses egress interface `G0/0.70`.
+5. Before sending, `R1` checks `ACL_RECORDS_OUT` → matches **seq 10 (`permit`)**.
+6. `R1` tags the packet **VLAN 70** and sends it to `CORE`, which delivers it untagged on `F0/3` to `RECORDS`.
+7. `RECORDS` replies back through `R1` to `OPD-PC1` (no inbound ACL blocks return traffic on `G0/0.70`).
+
+### Unauthorized Case (`RECEP-PC1` → `RECORDS`)
+Steps 1–4 happen the same way using **VLAN 50** and `G0/0.50`. At step 5, `ACL_RECORDS_OUT` matches **seq 50 (`deny`)**, so `R1` **drops the packet immediately** before it ever enters VLAN 70.
+
+## 14. How the Entire Network Operates as One Integrated System
+
+1. **Access switches (`CLINICAL`, `SERVICES`)** isolate each department's Layer 2 ports and feed VLAN-tagged frames upward.
+2. **Core switch (`CORE`)** connects both access switches, the `RECORDS` server, and router `R1` with pruned trunks carrying only needed VLANs.
+3. **Router `R1`** acts as the central brain: it serves DHCP leases, routes packets across VLANs via Router-on-a-Stick, and enforces `ACL_RECORDS_OUT` at `G0/0.70 out`.
+4. **Records server (`RECORDS`)** provides a fixed, static destination (`192.168.10.194`) accessible only to clinical subnets.
+5. **Automation & validation (`network_spec.json`, `scripts/`, `tests/`)** keep the addressing plan, IOS configs, and static policy checks synchronized and reproducible.
+
+*Important reminder:* This is an educational simulation using fictitious data and subnet-level ACLs. Production hospital networks require HTTPS, user authentication, encryption, monitoring, and additional security layers.

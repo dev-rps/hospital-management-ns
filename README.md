@@ -1,191 +1,135 @@
 # Hospital Departmental Network
 
-A segmented, ACL-protected enterprise-style campus network designed for a multi-speciality hospital using Cisco 2911/2960 devices, IEEE 802.1Q VLANs, `/27` IPv4 subnetting, Router-on-a-Stick inter-VLAN routing, centralized DHCP, and extended IPv4 Access Control Lists — complemented by a standard-library Python specification validator, reproducible configuration generator, and automated unit test suite.
+A segmented, ACL-protected campus network simulation for a multi-speciality hospital built in **Cisco Packet Tracer** for the B.Tech CSE **Computer Networks (`BTS59116`)** Project-Based Learning (PBL) course at **Brainware University**.
 
-**Institution:** Brainware University — B.Tech CSE (Semester 5)  
-**Course:** Computer Networks (`BTS59116`) | **Faculty:** Dr. Daizy Deb  
-**Team:** Rudra Pratap Singh (`BWU/BTS/24/155`), Sandipan Biswas (`BWU/BTS/24/162`), Soumili Das (`BWU/BTS/24/176`)  
-**Primary Source:** [Hospital_Departmental_Network_PBL (1).docx](Hospital_Departmental_Network_PBL%20(1).docx)
+The architecture isolates six hospital departments and one centralized patient-records server into seven IEEE 802.1Q VLANs backed by `/27` IPv4 subnets, uses Router-on-a-Stick for inter-VLAN routing and DHCP leasing, and enforces subnet-based access control via an extended IPv4 ACL. A standard-library Python specification validator, reproducible configuration generator, and automated unit test suite accompany the network configs.
+
+> **Academic Simulation Notice:** This is an educational proof-of-concept simulation using entirely fictitious patient data over plain HTTP. It demonstrates subnet-level network access control (VLANs + extended ACLs), not a production-ready hospital deployment.
 
 ---
 
 ## Table of Contents
 
-1. [Real-World Problem Statement](#1-real-world-problem-statement)
-2. [Project Objectives](#2-project-objectives)
-3. [Key Features](#3-key-features)
-4. [System Architecture](#4-system-architecture)
-5. [Hardware and Software Requirements](#5-hardware-and-software-requirements)
-6. [Department-Wise VLAN Allocation](#6-department-wise-vlan-allocation)
-7. [Subnetting and IP Addressing Table](#7-subnetting-and-ip-addressing-table)
-8. [Physical Connection and Port Mapping](#8-physical-connection-and-port-mapping)
-9. [Routing and DHCP Implementation](#9-routing-and-dhcp-implementation)
-10. [ACL Security Policy and Access Matrix](#10-acl-security-policy-and-access-matrix)
-11. [Authorized vs. Unauthorized Packet Flow](#11-authorized-vs-unauthorized-packet-flow)
-12. [Project Directory Structure](#12-project-directory-structure)
-13. [Getting Started and Prerequisites](#13-getting-started-and-prerequisites)
-14. [Step-by-Step Cisco Packet Tracer Setup](#14-step-by-step-cisco-packet-tracer-setup)
-15. [Python Validator and Config Generator](#15-python-validator-and-config-generator)
-16. [Configuration Verification Commands](#16-configuration-verification-commands)
-17. [Test Cases and Verification Results](#17-test-cases-and-verification-results)
-18. [Troubleshooting Guide](#18-troubleshooting-guide)
-19. [Technical Design Decisions and Alternatives](#19-technical-design-decisions-and-alternatives)
-20. [Security Limitations and Future Improvements](#20-security-limitations-and-future-improvements)
-21. [Computer Networks Concepts Demonstrated](#21-computer-networks-concepts-demonstrated)
-22. [References](#22-references)
+- [Real-World Scenario and Problem Statement](#real-world-scenario-and-problem-statement)
+- [Project Objectives](#project-objectives)
+- [Main Network Topology Diagram](#main-network-topology-diagram)
+- [Hardware and Software Requirements](#hardware-and-software-requirements)
+- [Departmental VLAN Architecture](#departmental-vlan-architecture)
+- [Subnetting Strategy and IP Addressing Table](#subnetting-strategy-and-ip-addressing-table)
+- [Physical Port Mapping](#physical-port-mapping)
+- [Router-on-a-Stick and DHCP Summary](#router-on-a-stick-and-dhcp-summary)
+- [Patient-Records Server Functionality](#patient-records-server-functionality)
+- [Extended ACL Security Policy](#extended-acl-security-policy)
+- [Practical Implementation Stages](#practical-implementation-stages)
+- [Testing and Validation Summary](#testing-and-validation-summary)
+- [Repository Directory Structure](#repository-directory-structure)
+- [Reproducing the Project](#reproducing-the-project)
+- [Limitations and Future Improvements](#limitations-and-future-improvements)
+- [Team Information](#team-information)
+- [References](#references)
 
 ---
 
-## 1. Real-World Problem Statement
+## Real-World Scenario and Problem Statement
 
-A multi-speciality hospital hosts departments with sharply different operational roles and data sensitivity levels. Placing OPD, ICU, Pathology, Pharmacy, Reception, Administration, and a clinical records server on one flat LAN creates two core networking problems:
+In a multi-speciality hospital, different departments perform different functions and require different levels of access to clinical information:
 
-1. **Unbounded broadcast domains:** Broadcast traffic (ARP, DHCP) from every department floods every switch port unnecessarily.
-2. **Unrestricted lateral reachability:** Any ordinary workstation in Reception, Pharmacy, or Administration can reach the confidential clinical records server directly.
+- **Clinical departments (OPD, ICU, Pathology)** consult, monitor, and update diagnostic records.
+- **Support departments (Pharmacy, Reception, Administration)** require routine network connectivity without unrestricted access to full clinical records in this model.
 
-This project answers the PBL driving question: *how can we design and implement a hospital departmental network that provides reliable communication and automatic IP allocation while ensuring that only authorized departments can reach confidential patient records, using standard networking concepts and simulated Cisco devices?*
-
----
-
-## 2. Project Objectives
-
-| Objective | Measurable Success Criterion |
-|---|---|
-| Separate departmental LANs | 6 departmental VLANs (10–60) plus 1 dedicated server VLAN (70); access ports assigned accurately. |
-| Subnet the IPv4 space | 7 distinct `/27` subnets + 1 reserved `/27` from `192.168.10.0/24`; zero address overlap. |
-| Configure routing and switching | IEEE 802.1Q trunks carry only intended VLANs; router subinterfaces act as default gateways. |
-| Automate address allocation | All 12 client PCs receive valid IP, `/27` mask, and gateway via DHCP. |
-| Protect clinical records | OPD, ICU, and Pathology reach `192.168.10.194`; Pharmacy, Reception, and Administration are denied. |
-| Verify and document honestly | Automated static checks executed; manual Packet Tracer tests documented as pending until run. |
+Connecting all workstations and the patient-records server to a single flat LAN floods every port with broadcast traffic (ARP, DHCP) and allows any non-clinical workstation to reach the sensitive records server directly. This project resolves both issues through logical VLAN segmentation, structured IPv4 subnetting, controlled Layer 3 routing, automated DHCP addressing, and outbound extended ACL filtering.
 
 ---
 
-## 3. Key Features
+## Project Objectives
 
-- **Single source of truth:** [`network/network_spec.json`](network/network_spec.json) defines every VLAN, subnet, DHCP pool, port mapping, link, and ACL rule.
-- **Deterministic Cisco IOS configs:** Generated reproducibly via [`scripts/generate_configs.py`](scripts/generate_configs.py) into [`configs/`](configs/).
-- **Zero-dependency Python validator:** Validates subnet math, overlaps, gateways, DHCP exclusions, duplicate IPs, VLAN/port mappings, ACL policy logic, and config drift.
-- **Automated unit tests:** 13 tests (5 positive, 8 negative defect-injection cases) in [`tests/test_network_validation.py`](tests/test_network_validation.py).
-- **Self-contained demo server page:** [`server/index.html`](server/index.html) with entirely fictitious patient records for Packet Tracer's `Server-PT` HTTP service.
-- **Viva-ready documentation:** Concept explanations, command reference, and 20 likely viva Q&A in [`docs/PROJECT_UNDERSTANDING.md`](docs/PROJECT_UNDERSTANDING.md).
-
----
-
-## 4. System Architecture
-
-The network uses a **hierarchical star topology**: one core switch (`CORE`) aggregates the router (`R1`), two departmental access switches (`CLINICAL` and `SERVICES`), and the dedicated records server (`RECORDS`).
-
-```mermaid
-flowchart TB
-    R1["R1 (Cisco 2911)<br/>Router-on-a-Stick | DHCP | ACL_RECORDS_OUT<br/>G0/0.10 – G0/0.70"]
-
-    CORE["CORE (Cisco 2960)<br/>Core Distribution Switch<br/>VLANs: 10, 20, 30, 40, 50, 60, 70"]
-
-    RECORDS["RECORDS (Server-PT)<br/>Static IP: 192.168.10.194/27<br/>GW: 192.168.10.193 | VLAN 70"]
-
-    CLINICAL["CLINICAL (Cisco 2960)<br/>Access Switch<br/>VLANs: 10, 20, 30"]
-
-    SERVICES["SERVICES (Cisco 2960)<br/>Access Switch<br/>VLANs: 40, 50, 60"]
-
-    OPD["OPD (VLAN 10)<br/>192.168.10.0/27<br/>2 PCs (DHCP)"]
-    ICU["ICU (VLAN 20)<br/>192.168.10.32/27<br/>2 PCs (DHCP)"]
-    PATH["Pathology (VLAN 30)<br/>192.168.10.64/27<br/>2 PCs (DHCP)"]
-
-    PHARM["Pharmacy (VLAN 40)<br/>192.168.10.96/27<br/>2 PCs (DHCP)"]
-    RECEP["Reception (VLAN 50)<br/>192.168.10.128/27<br/>2 PCs (DHCP)"]
-    ADMIN["Administration (VLAN 60)<br/>192.168.10.160/27<br/>2 PCs (DHCP)"]
-
-    R1 ---|"R1 G0/0 ↔ CORE G0/1<br/>802.1Q Trunk: 10–70"| CORE
-    CORE ---|"F0/3 ↔ F0<br/>Access: VLAN 70"| RECORDS
-    CORE ---|"F0/1 ↔ F0/24<br/>Trunk: 10,20,30"| CLINICAL
-    CORE ---|"F0/2 ↔ F0/24<br/>Trunk: 40,50,60"| SERVICES
-
-    CLINICAL ---|"F0/1–2"| OPD
-    CLINICAL ---|"F0/3–4"| ICU
-    CLINICAL ---|"F0/5–6"| PATH
-
-    SERVICES ---|"F0/1–2"| PHARM
-    SERVICES ---|"F0/3–4"| RECEP
-    SERVICES ---|"F0/5–6"| ADMIN
-```
-
-Standalone topology and sequence diagrams are maintained in [`diagrams/topology.md`](diagrams/topology.md) and [`diagrams/access_control_flow.md`](diagrams/access_control_flow.md).
+1. Segment six hospital departments (`VLAN 10–60`) and one records server (`VLAN 70`) into independent broadcast domains.
+2. Divide `192.168.10.0/24` into non-overlapping `/27` subnets with one reserved `/27` block for future expansion.
+3. Configure IEEE 802.1Q trunking across core and access switches and Router-on-a-Stick subinterfaces on `R1`.
+4. Automate IPv4 addressing for all 12 client PCs via centralized DHCP pools with gateway and static reserve exclusions.
+5. Host a static-IP demonstration HTTP server (`192.168.10.194`) containing fictitious patient records.
+6. Restrict records-server access to OPD, ICU, and Pathology using an extended IPv4 ACL applied outbound on `GigabitEthernet0/0.70`.
+7. Maintain reproducible configuration generation and automated static validation in Python alongside documented manual Packet Tracer results.
 
 ---
 
-## 5. Hardware and Software Requirements
+## Main Network Topology Diagram
 
-| Component | Qty | Model / Version | Purpose |
+![Hospital Departmental Network Topology](diagrams/network_topology.svg)
+
+The network contains **17 devices** and **16 Ethernet connections** arranged in a hierarchical star topology: one Cisco 2911 router (`R1`), one core switch (`CORE`), two access switches (`CLINICAL` and `SERVICES`), 12 DHCP client PCs, and one static-IP records server (`RECORDS`).
+
+---
+
+## Hardware and Software Requirements
+
+| Component | Qty | Model / Runtime | Role |
 |---|---|---|---|
-| Router | 1 | Cisco 2911 | Inter-VLAN routing, DHCP server, ACL enforcement |
+| Router | 1 | Cisco 2911 (`R1`) | Router-on-a-Stick, DHCP server, ACL enforcement |
 | Switches | 3 | Cisco Catalyst 2960-24TT | `CORE` distribution + `CLINICAL` and `SERVICES` access |
 | Client PCs | 12 | `PC-PT` | Two DHCP workstations per department |
-| Server | 1 | `Server-PT` | Static-IP simulated HTTP clinical records server |
-| Simulator | 1 | Cisco Packet Tracer | Topology build, CLI configuration, packet verification |
-| Validation Runtime | 1 | Python 3.8+ (stdlib only) | Design validation, config generation, unit tests |
+| Server | 1 | `Server-PT` (`RECORDS`) | Static-IP HTTP demonstration records server |
+| Simulator | 1 | Cisco Packet Tracer | Topology simulation and IOS CLI |
+| Automation | 1 | Python 3.8+ (stdlib only) | Config generation, static validation, unit tests |
 
 ---
 
-## 6. Department-Wise VLAN Allocation
+## Departmental VLAN Architecture
 
-| VLAN ID | VLAN Name | Department | Operational Role | Access Switch | Records Server Policy |
+| VLAN | Name | Department | Switch | Operational Role | Records Server Access |
 |---|---|---|---|---|---|
-| 10 | `OPD` | OPD | Consultation and diagnosis | `CLINICAL` | **Permit** |
-| 20 | `ICU` | ICU | Critical patient care | `CLINICAL` | **Permit** |
-| 30 | `PATHOLOGY` | Pathology | Diagnostic tests | `CLINICAL` | **Permit** |
-| 40 | `PHARMACY` | Pharmacy | Medicine dispensing | `SERVICES` | **Deny** |
-| 50 | `RECEPTION` | Reception | Patient registration | `SERVICES` | **Deny** |
-| 60 | `ADMINISTRATION` | Administration | Administrative tasks | `SERVICES` | **Deny** |
-| 70 | `RECORDS` | Records Server | Simulated clinical records service | `CORE` | Destination VLAN |
+| 10 | `OPD` | OPD | `CLINICAL` | Consultation and diagnosis | **Allowed** |
+| 20 | `ICU` | ICU | `CLINICAL` | Critical patient care | **Allowed** |
+| 30 | `PATHOLOGY` | Pathology | `CLINICAL` | Diagnostic tests | **Allowed** |
+| 40 | `PHARMACY` | Pharmacy | `SERVICES` | Medicine dispensing | **Denied** |
+| 50 | `RECEPTION` | Reception | `SERVICES` | Patient registration | **Denied** |
+| 60 | `ADMINISTRATION` | Administration | `SERVICES` | Administrative tasks | **Denied** |
+| 70 | `RECORDS` | Records Server | `CORE` | Centralized demonstration service | Protected destination |
 
 ---
 
-## 7. Subnetting and IP Addressing Table
+## Subnetting Strategy and IP Addressing Table
 
 **Base network:** `192.168.10.0/24`  
-Borrowing **3 host bits** produces `2^3 = 8` equal `/27` subnets (`255.255.255.224`, wildcard `0.0.0.31`, block size `32`, `30` usable hosts each). In every departmental subnet, the first usable address is the default gateway and the next 8 usable addresses are excluded from DHCP for future static devices.
+Borrowing **3 host bits** creates `2^3 = 8` equal `/27` subnets (`255.255.255.224`, wildcard `0.0.0.31`, block size `32`, `30` usable host addresses each). Seven subnets are allocated to VLANs `10–70` and one subnet (`192.168.10.224/27`) is reserved for future expansion. The first usable address in each subnet is the default gateway; the next eight usable addresses are excluded from DHCP for future static devices.
 
-| Department | VLAN | Subnet (CIDR) | Gateway | Excluded Range | Client DHCP Pool / Static | Broadcast |
+| VLAN | Department | Subnet (CIDR) | Gateway | Excluded Range | Client DHCP / Static | Broadcast |
 |---|---|---|---|---|---|---|
-| OPD | 10 | `192.168.10.0/27` | `.1` | `.1–.9` | `.10–.30` (DHCP) | `.31` |
-| ICU | 20 | `192.168.10.32/27` | `.33` | `.33–.41` | `.42–.62` (DHCP) | `.63` |
-| Pathology | 30 | `192.168.10.64/27` | `.65` | `.65–.73` | `.74–.94` (DHCP) | `.95` |
-| Pharmacy | 40 | `192.168.10.96/27` | `.97` | `.97–.105` | `.106–.126` (DHCP) | `.127` |
-| Reception | 50 | `192.168.10.128/27` | `.129` | `.129–.137` | `.138–.158` (DHCP) | `.159` |
-| Administration | 60 | `192.168.10.160/27` | `.161` | `.161–.169` | `.170–.190` (DHCP) | `.191` |
-| Records Server | 70 | `192.168.10.192/27` | `.193` | N/A | `.194` (Static) | `.223` |
-| Reserved | — | `192.168.10.224/27` | — | — | Future expansion | `.255` |
+| 10 | OPD | `192.168.10.0/27` | `192.168.10.1` | `.1–.9` | `.10–.30` (DHCP) | `192.168.10.31` |
+| 20 | ICU | `192.168.10.32/27` | `192.168.10.33` | `.33–.41` | `.42–.62` (DHCP) | `192.168.10.63` |
+| 30 | Pathology | `192.168.10.64/27` | `192.168.10.65` | `.65–.73` | `.74–.94` (DHCP) | `192.168.10.95` |
+| 40 | Pharmacy | `192.168.10.96/27` | `192.168.10.97` | `.97–.105` | `.106–.126` (DHCP) | `192.168.10.127` |
+| 50 | Reception | `192.168.10.128/27` | `192.168.10.129` | `.129–.137` | `.138–.158` (DHCP) | `192.168.10.159` |
+| 60 | Administration | `192.168.10.160/27` | `192.168.10.161` | `.161–.169` | `.170–.190` (DHCP) | `192.168.10.191` |
+| 70 | Records Server | `192.168.10.192/27` | `192.168.10.193` | N/A | `.194` (Static) | `192.168.10.223` |
+| — | Reserved | `192.168.10.224/27` | — | — | Future expansion | `192.168.10.255` |
 
 ---
 
-## 8. Physical Connection and Port Mapping
+## Physical Port Mapping
 
-Total links: **16 Ethernet cables** (3 IEEE 802.1Q trunks, 12 workstation access links, 1 server access link).
-
-| Source Device & Port | Destination Device & Port | Cable Type | Mode / VLANs |
+| Source Device / Port | Destination Device / Port | Cable Type | Mode / VLANs |
 |---|---|---|---|
-| `R1` `G0/0` | `CORE` `G0/1` | Copper Straight-Through | Trunk: `10,20,30,40,50,60,70` |
-| `CORE` `F0/1` | `CLINICAL` `F0/24` | Copper Cross-Over | Trunk: `10,20,30` |
-| `CORE` `F0/2` | `SERVICES` `F0/24` | Copper Cross-Over | Trunk: `40,50,60` |
-| `CORE` `F0/3` | `RECORDS` `FastEthernet0` | Copper Straight-Through | Access: `70` |
-| `CLINICAL` `F0/1–2` | `OPD-PC1`, `OPD-PC2` | Copper Straight-Through | Access: `10` |
-| `CLINICAL` `F0/3–4` | `ICU-PC1`, `ICU-PC2` | Copper Straight-Through | Access: `20` |
-| `CLINICAL` `F0/5–6` | `PATH-PC1`, `PATH-PC2` | Copper Straight-Through | Access: `30` |
-| `SERVICES` `F0/1–2` | `PHARM-PC1`, `PHARM-PC2` | Copper Straight-Through | Access: `40` |
-| `SERVICES` `F0/3–4` | `RECEP-PC1`, `RECEP-PC2` | Copper Straight-Through | Access: `50` |
-| `SERVICES` `F0/5–6` | `ADMIN-PC1`, `ADMIN-PC2` | Copper Straight-Through | Access: `60` |
+| `R1` `GigabitEthernet0/0` | `CORE` `GigabitEthernet0/1` | Copper Straight-Through | Trunk: `10,20,30,40,50,60,70` |
+| `CORE` `FastEthernet0/1` | `CLINICAL` `FastEthernet0/24` | Copper Cross-Over | Trunk: `10,20,30` |
+| `CORE` `FastEthernet0/2` | `SERVICES` `FastEthernet0/24` | Copper Cross-Over | Trunk: `40,50,60` |
+| `CORE` `FastEthernet0/3` | `RECORDS` `FastEthernet0` | Copper Straight-Through | Access: `70` |
+| `CLINICAL` `F0/1–F0/2` | `OPD-PC1`, `OPD-PC2` | Copper Straight-Through | Access: `10` |
+| `CLINICAL` `F0/3–F0/4` | `ICU-PC1`, `ICU-PC2` | Copper Straight-Through | Access: `20` |
+| `CLINICAL` `F0/5–F0/6` | `PATH-PC1`, `PATH-PC2` | Copper Straight-Through | Access: `30` |
+| `SERVICES` `F0/1–F0/2` | `PHARM-PC1`, `PHARM-PC2` | Copper Straight-Through | Access: `40` |
+| `SERVICES` `F0/3–F0/4` | `RECEP-PC1`, `RECEP-PC2` | Copper Straight-Through | Access: `50` |
+| `SERVICES` `F0/5–F0/6` | `ADMIN-PC1`, `ADMIN-PC2` | Copper Straight-Through | Access: `60` |
 
 ---
 
-## 9. Routing and DHCP Implementation
+## Router-on-a-Stick and DHCP Summary
 
-**Why Router-on-a-Stick?**  
-Inter-VLAN communication requires a Layer 3 device. Instead of consuming seven physical router interfaces (impossible on a stock Cisco 2911), one physical trunk (`R1 G0/0`) hosts seven logical IEEE 802.1Q subinterfaces (`G0/0.10` through `G0/0.70`), each terminating one VLAN with the first usable address of its `/27` subnet.
+- **Inter-VLAN Routing:** `R1` terminates all seven VLANs on logical subinterfaces `GigabitEthernet0/0.10` through `GigabitEthernet0/0.70` using IEEE 802.1Q encapsulation over a single physical trunk (`G0/0`).
+- **DHCP Leasing:** Six Cisco IOS DHCP pools (`POOL_OPD`, `POOL_ICU`, `POOL_PATHOLOGY`, `POOL_PHARMACY`, `POOL_RECEPTION`, `POOL_ADMIN`) run on `R1` and automatically assign IP addresses, `/27` masks, and default gateways via DORA (Discover, Offer, Request, Acknowledgment). VLAN 70 has no DHCP pool because `RECORDS` uses a static IP.
+- **Catalyst 2960 Note:** `switchport trunk encapsulation dot1q` is omitted on all switch configs because Cisco 2960 switches support IEEE 802.1Q exclusively.
 
-**Why Central DHCP + Static Server IP?**  
-Manual IP configuration across workstations does not scale and invites duplicate IP faults. Six IOS DHCP pools (`POOL_OPD`, `POOL_ICU`, `POOL_PATHOLOGY`, `POOL_PHARMACY`, `POOL_RECEPTION`, `POOL_ADMIN`) run on `R1` to lease addresses automatically via DORA (Discover, Offer, Request, Acknowledgment), while `RECORDS` keeps static IP `192.168.10.194/27` so clients and ACL rules always target a fixed destination.
-
-See the complete generated configurations:
+Full IOS configuration files:
 - [`configs/R1_router.cfg`](configs/R1_router.cfg)
 - [`configs/CORE_switch.cfg`](configs/CORE_switch.cfg)
 - [`configs/CLINICAL_switch.cfg`](configs/CLINICAL_switch.cfg)
@@ -193,9 +137,15 @@ See the complete generated configurations:
 
 ---
 
-## 10. ACL Security Policy and Access Matrix
+## Patient-Records Server Functionality
 
-Named extended IPv4 ACL **`ACL_RECORDS_OUT`** is applied **outbound** on `R1` subinterface `GigabitEthernet0/0.70` (traffic egressing toward VLAN 70). Placing the ACL at this single choke point avoids duplicating rules across six inbound departmental subinterfaces.
+The `RECORDS` server (`Server-PT`) is configured statically with IP `192.168.10.194`, subnet mask `255.255.255.224`, and gateway `192.168.10.193`. Its HTTP service serves [`server/index.html`](server/index.html) at `http://192.168.10.194`, displaying entirely fictitious patient records solely to verify department-based reachability in Packet Tracer.
+
+---
+
+## Extended ACL Security Policy
+
+Named extended IPv4 ACL **`ACL_RECORDS_OUT`** is applied **outbound** on `R1` `GigabitEthernet0/0.70`. Placing the ACL at this single egress interface eliminates duplicate rules across six inbound departmental subinterfaces while leaving normal inter-departmental routing between VLANs `10–60` unaffected.
 
 ```ios
 ip access-list extended ACL_RECORDS_OUT
@@ -215,195 +165,124 @@ ip access-list extended ACL_RECORDS_OUT
  deny ip any 192.168.10.192 0.0.0.31
 ```
 
-| Source VLAN | Department | Destination | Policy | Rationale |
-|---|---|---|---|---|
-| 10 | OPD | `192.168.10.194` | **Permit** | Clinical consultation |
-| 20 | ICU | `192.168.10.194` | **Permit** | Critical care |
-| 30 | Pathology | `192.168.10.194` | **Permit** | Diagnostic support |
-| 40 | Pharmacy | `192.168.10.194` | **Deny** | No full-record access |
-| 50 | Reception | `192.168.10.194` | **Deny** | No full-record access |
-| 60 | Administration | `192.168.10.194` | **Deny** | No full-record access |
+---
+
+## Practical Implementation Stages
+
+| Stage | Activity | Status |
+|---|---|---|
+| Phase 3.1 | Device placement and naming (17 devices) | Completed manually in Packet Tracer |
+| Phase 3.2 | Physical network cabling (16 Ethernet links) | Completed manually in Packet Tracer |
+| Phase 3.3 | VLAN and switch configuration (`CORE`, `CLINICAL`, `SERVICES`) | Completed manually in Packet Tracer |
+| Phase 3.4 | Router-on-a-stick and inter-VLAN routing (`R1`) | Completed manually in Packet Tracer |
+| Phase 3.5 | DHCP pools and automatic IP allocation (12 PCs) | Completed manually in Packet Tracer |
+| Phase 3.6 | Patient-records HTTP server setup (`192.168.10.194`) | Completed manually in Packet Tracer |
+| Phase 3.7 | Extended ACL security configuration (`ACL_RECORDS_OUT`) | Completed manually in Packet Tracer |
+| Phase 4 | Final static audit & automated Python verification | Completed (see [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md)) |
+| Phase 5 | Final academic documentation & viva preparation | Completed |
 
 ---
 
-## 11. Authorized vs. Unauthorized Packet Flow
+## Testing and Validation Summary
 
-- **Authorized (`OPD-PC1` → `RECORDS`):** `OPD-PC1` sends to gateway `192.168.10.1` → `CLINICAL` tags VLAN 10 → `CORE` trunks to `R1` → `R1` routes from `G0/0.10` to `G0/0.70` → `ACL_RECORDS_OUT` matches **seq 10 (permit)** → forwarded to `RECORDS` (`192.168.10.194`) → reply returns to `OPD-PC1`.
-- **Unauthorized (`RECEP-PC1` → `RECORDS`):** `RECEP-PC1` sends to gateway `192.168.10.129` → `SERVICES` tags VLAN 50 → `CORE` trunks to `R1` → `R1` evaluates `ACL_RECORDS_OUT` on `G0/0.70 out` → matches **seq 50 (deny)** → packet dropped before reaching VLAN 70.
-- **Unrestricted non-server routing (`RECEP-PC1` → `OPD-PC1`):** Routed between `G0/0.50` and `G0/0.10`; never traverses `G0/0.70`, so normal inter-departmental connectivity continues working.
+Verification results are strictly separated by source. Full tables are in [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
+
+- **Automated static validation (executed directly via Python):**
+  - Config reproducibility check (`generate_configs.py --output-root <temp>`): SHA-256 `MATCH` for all 4 `.cfg` files.
+  - Design & config audit (`scripts/validate_network.py`): `[PASS]` across `subnets`, `gateways_dhcp_ips`, `vlans_ports`, `acl_policy`, and `config_consistency`.
+  - Unit tests (`tests/test_network_validation.py`): `Ran 13 tests in 0.055s — OK` (5 positive + 8 negative defect-injection cases).
+- **Manual Packet Tracer post-ACL tests (user-reported):**
+  - `13/13` tests reported as passed: 6 departmental pings to `192.168.10.194` (OPD/ICU/Pathology allowed; Pharmacy/Reception/Admin denied), 6 departmental HTTP access checks (same policy), and 1 ordinary inter-departmental ping (`Reception` → `OPD`) confirming general routing remains intact.
+- **Not directly inspected in this environment:** Live CLI outputs from Packet Tracer (`show access-lists` hit counters, `show ip dhcp binding`, `show interfaces trunk`) and packet-loss/RTT timings are not fabricated or recorded here.
 
 ---
 
-## 12. Project Directory Structure
+## Repository Directory Structure
 
 ```text
 hospital_management_network/
+├── Hospital_Departmental_Network.pkt          # Packet Tracer simulation file
+├── Hospital_Departmental_Network_PBL (1).docx # Original PBL proposal
 ├── configs/
-│   ├── R1_router.cfg               # Router-on-a-stick, DHCP pools, ACL_RECORDS_OUT
-│   ├── CORE_switch.cfg             # Core switch VLANs 10–70, trunks, server port
-│   ├── CLINICAL_switch.cfg         # Access switch VLANs 10–30 (OPD, ICU, Pathology)
-│   └── SERVICES_switch.cfg         # Access switch VLANs 40–60 (Pharmacy, Reception, Admin)
-├── network/
-│   └── network_spec.json           # Centralized single source of truth
-├── scripts/
-│   ├── generate_configs.py         # Deterministic IOS config generator
-│   └── validate_network.py         # Static network & config drift validator
-├── tests/
-│   └── test_network_validation.py  # Automated unit tests (positive & negative)
-├── server/
-│   └── index.html                  # Fictitious clinical records page for Server-PT
+│   ├── R1_router.cfg                          # Router-on-a-stick, DHCP pools, ACL_RECORDS_OUT
+│   ├── CORE_switch.cfg                        # Core switch (VLANs 10–70, trunks, server port)
+│   ├── CLINICAL_switch.cfg                    # Clinical access switch (VLANs 10–30)
+│   └── SERVICES_switch.cfg                    # Services access switch (VLANs 40–60)
 ├── diagrams/
-│   ├── topology.md                 # Mermaid topology diagram
-│   └── access_control_flow.md      # Mermaid ACL matrix & packet-flow diagrams
+│   ├── network_topology.svg                   # Primary formal vector topology diagram
+│   ├── topology.md                            # Supporting Mermaid topology reference
+│   └── access_control_flow.md                 # Supporting Mermaid ACL flow diagram
 ├── docs/
-│   ├── DESIGN_VALIDATION.md        # Proposal audit & documented engineering decisions
-│   ├── PACKET_TRACER_GUIDE.md      # Step-by-step manual Packet Tracer build guide
-│   ├── TEST_PLAN.md                # Static results + manual Packet Tracer checklist
-│   └── PROJECT_UNDERSTANDING.md    # Beginner guide + 20 viva Q&A
-├── screenshots/
-│   └── README.md                   # Guide for saving actual Packet Tracer evidence
-├── requirements.txt                # Notes Python stdlib-only requirement
+│   ├── IMPLEMENTATION_REPORT.md               # Full academic implementation report
+│   ├── TEST_RESULTS.md                        # Static audit & 13 post-ACL test records
+│   ├── PROJECT_UNDERSTANDING.md               # Beginner-friendly concept guide
+│   ├── VIVA_PREPARATION.md                    # 45 viva Q&A + 2-minute presentation script
+│   ├── DESIGN_VALIDATION.md                   # Initial proposal audit & design notes
+│   ├── PACKET_TRACER_GUIDE.md                 # Step-by-step Packet Tracer build guide
+│   └── TEST_PLAN.md                           # Original acceptance test checklist
+├── network/
+│   └── network_spec.json                      # Centralized single source of truth
+├── scripts/
+│   ├── generate_configs.py                    # Deterministic Cisco IOS config generator
+│   └── validate_network.py                    # Static network & config drift validator
+├── server/
+│   └── index.html                             # Fictitious clinical records demo page
+├── tests/
+│   └── test_network_validation.py             # 13 automated unit tests
+├── requirements.txt                           # Python stdlib-only note
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 13. Getting Started and Prerequisites
+## Reproducing the Project
 
-- **Python 3.8 or newer** (no `pip install` needed; uses only standard library modules `ipaddress`, `json`, `pathlib`, `argparse`, `unittest`).
-- **Cisco Packet Tracer** (for manual topology construction and dynamic verification).
+### Run Automated Static Validation
 
----
-
-## 14. Step-by-Step Cisco Packet Tracer Setup
-
-Because Cisco Packet Tracer GUI automation is not available in this environment, **no `.pkt` file has been fabricated**. Follow the full step-by-step guide in [`docs/PACKET_TRACER_GUIDE.md`](docs/PACKET_TRACER_GUIDE.md):
-
-1. Place `R1` (`2911`), `CORE`/`CLINICAL`/`SERVICES` (`2960-24TT`), 12 `PC-PT` devices, and `RECORDS` (`Server-PT`).
-2. Wire all 16 Ethernet links exactly as listed in [Section 8](#8-physical-connection-and-port-mapping).
-3. Paste each switch config (`CORE`, `CLINICAL`, `SERVICES`) and router config (`R1`) into its **CLI** tab.
-4. Configure `RECORDS` with static IP `192.168.10.194`, mask `255.255.255.224`, gateway `192.168.10.193`, and load [`server/index.html`](server/index.html) into **Services → HTTP → `index.html`**.
-5. Set all 12 PCs to **DHCP** and verify leases.
-6. Run baseline test `T04` (ACL disabled), re-enable `ACL_RECORDS_OUT`, run `T05`–`T08`, and save as `Hospital_Departmental_Network.pkt`.
-
----
-
-## 15. Python Validator and Config Generator
-
-Regenerate all four Cisco IOS configuration files from `network/network_spec.json`:
-
-```powershell
-python scripts/generate_configs.py
-```
-
-Run the static validator across subnets, overlaps, gateways, DHCP pools/exclusions, duplicate IPs, VLAN/port assignments, ACL evaluation, and config consistency:
+Requires Python 3.8 or newer (no third-party packages required):
 
 ```powershell
 python scripts/validate_network.py
-```
-
-Run the automated unit test suite (positive and negative cases):
-
-```powershell
 python -m unittest discover -s tests -v
 ```
 
-> **Scope distinction:** These scripts validate design math, policy logic, and generated config text statically. They do **not** simulate Layer 2 switching, ARP, DHCP DORA handshakes, or live packet forwarding — those must be verified manually in Cisco Packet Tracer.
+To verify configuration generation deterministically without overwriting existing files in `configs/`:
+
+```powershell
+python scripts/generate_configs.py --output-root <temp_directory>
+```
+
+### Open or Rebuild in Cisco Packet Tracer
+
+Open `Hospital_Departmental_Network.pkt` directly in Cisco Packet Tracer, or follow [`docs/PACKET_TRACER_GUIDE.md`](docs/PACKET_TRACER_GUIDE.md) to rebuild the topology from [`configs/`](configs/) and [`server/index.html`](server/index.html).
 
 ---
 
-## 16. Configuration Verification Commands
+## Limitations and Future Improvements
 
-| Device | Command | Purpose |
-|---|---|---|
-| Switches | `show vlan brief` | Confirm VLANs exist and access ports belong to the right VLAN. |
-| Switches | `show interfaces trunk` | Verify active 802.1Q trunks and allowed VLAN lists. |
-| `R1` | `show ip interface brief` | Confirm `G0/0.10`–`G0/0.70` are `up/up` with correct gateway IPs. |
-| `R1` | `show ip route` | Verify all 7 connected `/27` routes appear in the routing table. |
-| `R1` | `show ip dhcp binding` | Confirm all 12 client PCs received valid non-overlapping leases. |
-| `R1` | `show access-lists ACL_RECORDS_OUT` | Inspect rule order and permit/deny match counters. |
+- **Subnet-level access control only:** IP-based ACLs do not verify individual user identity.
+- **VLANs alone are not complete security:** Layer 2 isolation must be paired with Layer 3 filtering, authentication, and port security.
+- **Unencrypted HTTP:** Used strictly for fictitious educational data; production networks require **HTTPS/TLS**.
+- **Single points of failure:** One router (`R1`) and one core switch (`CORE`) handle all inter-VLAN traffic.
+- **Future improvements:** Add HTTPS/TLS, 802.1X/RBAC user authentication, least-privilege port ACLs (`TCP/443`), port security, DHCP snooping, dedicated native VLAN migration, HSRP/dual-core redundancy, and centralized Syslog/SNMP monitoring.
 
 ---
 
-## 17. Test Cases and Verification Results
+## Team Information
 
-Full details are tracked in [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
-
-### Automated Static Validation (Executed)
-
-| ID | Check | Actual Result | Status |
-|---|---|---|---|
-| S01 | `/27` subnet math, network/broadcast, zero overlap | Zero errors | **PASS** |
-| S02 | Gateways, DHCP exclusions, pool bounds, duplicate IPs | Zero errors | **PASS** |
-| S03 | VLAN definitions, switch ports, trunks, 16 links | Zero errors | **PASS** |
-| S04 | Sequential ACL policy simulation (`ACL_RECORDS_OUT`) | Zero errors | **PASS** |
-| S05 | Consistency between JSON spec and `configs/*.cfg` | Zero errors | **PASS** |
-| S06 | Unit tests (`tests/test_network_validation.py`) | `Ran 13 tests in 0.052s — OK` | **PASS** |
-
-### Manual Cisco Packet Tracer Tests (Not Yet Executed)
-
-| ID | Test Description | Expected Result | Status |
-|---|---|---|---|
-| T01 | Inspect VLAN memberships and trunks | Active trunks with intended VLAN lists | **Pending manual verification** |
-| T02 | Request DHCP on all 12 PCs | 12 valid leases; no duplicates | **Pending manual verification** |
-| T03 | Ping same-VLAN peer and local gateway | Successful replies in all 6 VLANs | **Pending manual verification** |
-| T04 | Browse `http://192.168.10.194` before ACL | All 6 departments reach demo page | **Pending manual verification** |
-| T05 | Ping & HTTP from OPD, ICU, Pathology (with ACL) | All 3 succeed | **Pending manual verification** |
-| T06 | Ping & HTTP from Pharmacy, Reception, Admin (with ACL) | All 3 blocked | **Pending manual verification** |
-| T07 | Inter-VLAN ping outside VLAN 70 (with ACL) | Succeeds normally | **Pending manual verification** |
-| T08 | Inspect `show access-lists ACL_RECORDS_OUT` | Permit and deny rules show match counts | **Pending manual verification** |
+- **University:** Brainware University
+- **Programme:** B.Tech in Computer Science and Engineering (Semester 5)
+- **Course:** Computer Networks (`BTS59116`)
+- **Faculty Supervisor:** Dr. Daizy Deb
+- **Team Members:**
+  - Rudra Pratap Singh (`BWU/BTS/24/155`)
+  - Sandipan Biswas (`BWU/BTS/24/162`)
+  - Soumili Das (`BWU/BTS/24/176`)
 
 ---
 
-## 18. Troubleshooting Guide
-
-| Symptom | Likely Cause | Fix |
-|---|---|---|
-| PC gets APIPA address (`169.254.x.x`) | Trunk missing VLAN, `R1 G0/0` is `shutdown`, or wrong access VLAN | Check `show interfaces trunk` and `show ip interface brief`; enable `spanning-tree portfast` on PC ports. |
-| Authorized dept cannot reach `192.168.10.194` | `RECORDS` wrong gateway/IP, HTTP service off, or ACL rule wildcard typo | Verify `RECORDS` is `192.168.10.194/27` GW `.193`, HTTP is **On**, and check `show access-lists`. |
-| Unauthorized dept can still reach server | ACL not bound outbound on `G0/0.70` | Verify `ip access-group ACL_RECORDS_OUT out` appears under `interface GigabitEthernet0/0.70`. |
-| Switch rejects `encapsulation dot1q` | Catalyst 2960 supports only 802.1Q | Omit that command on 2960 switches; use `switchport mode trunk` directly. |
-| First ping times out | Normal initial ARP resolution | Repeat the ping; subsequent packets succeed. |
-
----
-
-## 19. Technical Design Decisions and Alternatives
-
-Full audit findings are recorded in [`docs/DESIGN_VALIDATION.md`](docs/DESIGN_VALIDATION.md).
-
-| Decision | Why Chosen | Alternative Considered |
-|---|---|---|
-| VLANs on 3 switches | Logical broadcast isolation without buying 6 departmental switches | Flat LAN (poor isolation) or 1 switch per dept (excessive cost) |
-| Router-on-a-Stick | One physical link serves all 7 VLAN gateways | Layer 3 switch SVIs (unnecessary hardware change from proposal) |
-| Equal `/27` subnets | Simple, uniform mask with spare capacity and 1 reserved block | VLSM (useful if department sizes varied significantly) |
-| Explicit `deny` rules in ACL | Clear, observable match counters in Packet Tracer (`T08`) | Implicit deny only (same filtering, weaker visibility) |
-| `permit ip` in `ACL_RECORDS_OUT` | Satisfies both ICMP (`ping`) and HTTP tests in `T05`/`T06` | `permit tcp ... eq 443` (preferred in production) |
-
----
-
-## 20. Security Limitations and Future Improvements
-
-- **IP-level trust only:** ACLs check source IP, not user identity. Production hospitals require 802.1X, role-based authentication (RBAC), and application-level authorization.
-- **Unencrypted HTTP:** Used solely for demonstration with fictitious data. Production systems require HTTPS/TLS.
-- **Single point of failure:** One router (`R1`) and one core switch (`CORE`). Future iterations can add HSRP/VRRP, redundant uplinks (EtherChannel), and dual core switches.
-- **Switch hardening:** Unused ports should be shut down and assigned to a blackhole VLAN; a dedicated unused native VLAN should replace VLAN 1; port security and DHCP snooping should be enabled.
-
----
-
-## 21. Computer Networks Concepts Demonstrated
-
-- Layer 2 switching, MAC learning, and broadcast domain isolation (VLANs)
-- IEEE 802.1Q trunking and frame tagging
-- Classless Inter-Domain Routing (CIDR) and `/27` IPv4 subnetting
-- Inter-VLAN routing via Router-on-a-Stick subinterfaces
-- Dynamic Host Configuration Protocol (DHCP DORA lifecycle and exclusions)
-- Stateless packet filtering using named extended IPv4 ACLs and wildcard masks
-- Infrastructure-as-code basics: centralized JSON spec, config generation, and automated static validation
-
----
-
-## 22. References
+## References
 
 1. Cisco Systems, *Configure Inter-VLAN Routing with the Use of an External Router* (Document ID 14976).
 2. Cisco Systems, *Configuring the Cisco IOS DHCP Server*, Cisco IOS IP Addressing Services Configuration Guide.
