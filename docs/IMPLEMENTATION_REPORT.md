@@ -4,7 +4,7 @@
 **Programme:** B.Tech in Computer Science and Engineering (Semester 5)  
 **Course:** Computer Networks (`BTS59116`)  
 **Faculty Supervisor:** Dr. Daizy Deb  
-**Project Team:** Rudra Pratap Singh (`BWU/BTS/24/155`), Sandipan Biswas (`BWU/BTS/24/162`), Soumili Das (`BWU/BTS/24/176`)  
+**Project Team:** Rudra Pratap Singh (`BWU/BTS/24/155`), Sandipan Biswas (`BWU/BTS/24/162`), Soumili Das (`BWU/BTS/24/176`), Priyanka Das (`BWU/BTS/24/169`)  
 **Implementation Platform:** Cisco Packet Tracer  
 **Repository:** [https://github.com/dev-rps/hospital-management-ns](https://github.com/dev-rps/hospital-management-ns)
 

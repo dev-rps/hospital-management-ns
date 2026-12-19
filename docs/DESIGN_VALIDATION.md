@@ -1,6 +1,6 @@
 # Design Validation and Engineering Clarifications
 
-Before generating configuration files, the entire proposal (`Hospital_Departmental_Network_PBL (1).docx`) was audited for mathematical accuracy, Cisco IOS compatibility, and security policy consistency.
+Before generating configuration files, the entire proposal (`Hospital_Departmental_Network_PBL.docx`) was audited for mathematical accuracy, Cisco IOS compatibility, and security policy consistency.
 
 ## Summary of Validation Findings
 

@@ -202,7 +202,7 @@ Verification results are strictly separated by source. Full tables are in [`docs
 ```text
 hospital_management_network/
 ├── Hospital_Departmental_Network.pkt          # Packet Tracer simulation file
-├── Hospital_Departmental_Network_PBL (1).docx # Original PBL proposal
+├── Hospital_Departmental_Network_PBL.docx     # Original PBL proposal
 ├── configs/
 │   ├── R1_router.cfg                          # Router-on-a-stick, DHCP pools, ACL_RECORDS_OUT
 │   ├── CORE_switch.cfg                        # Core switch (VLANs 10–70, trunks, server port)
@@ -279,6 +279,7 @@ Open `Hospital_Departmental_Network.pkt` directly in Cisco Packet Tracer, or fol
   - Rudra Pratap Singh (`BWU/BTS/24/155`)
   - Sandipan Biswas (`BWU/BTS/24/162`)
   - Soumili Das (`BWU/BTS/24/176`)
+  - Priyanka Das (`BWU/BTS/24/169`)
 
 ---
 
