@@ -1,0 +1,387 @@
+{
+  "project": {
+    "title": "Hospital Departmental Network",
+    "institution": "Brainware University",
+    "programme": "B.Tech in Computer Science and Engineering (Semester 5)",
+    "course": "Computer Networks",
+    "course_code": "BTS59116",
+    "faculty": "Dr. Daizy Deb",
+    "submission_date": "2026-12-19",
+    "students": [
+      { "name": "Rudra Pratap Singh", "code": "BWU/BTS/24/155" },
+      { "name": "Sandipan Biswas", "code": "BWU/BTS/24/162" },
+      { "name": "Soumili Das", "code": "BWU/BTS/24/176" }
+    ]
+  },
+  "addressing": {
+    "base_network": "192.168.10.0/24",
+    "subnet_prefix_length": 27,
+    "subnet_mask": "255.255.255.224",
+    "wildcard_mask": "0.0.0.31",
+    "block_size": 32,
+    "usable_hosts_per_subnet": 30,
+    "reserved_subnet": {
+      "name": "Reserved (Future Expansion)",
+      "cidr": "192.168.10.224/27",
+      "network": "192.168.10.224",
+      "broadcast": "192.168.10.255"
+    }
+  },
+  "vlans": [
+    {
+      "id": 10,
+      "name": "OPD",
+      "department": "OPD",
+      "role": "Consultation and diagnosis",
+      "cidr": "192.168.10.0/27",
+      "network": "192.168.10.0",
+      "gateway": "192.168.10.1",
+      "broadcast": "192.168.10.31",
+      "dhcp": {
+        "enabled": true,
+        "pool_name": "POOL_OPD",
+        "excluded_start": "192.168.10.1",
+        "excluded_end": "192.168.10.9",
+        "range_start": "192.168.10.10",
+        "range_end": "192.168.10.30"
+      },
+      "records_access": "permit",
+      "records_access_reason": "Clinical consultation",
+      "switch": "CLINICAL",
+      "access_ports": ["FastEthernet0/1", "FastEthernet0/2"],
+      "hosts": [
+        { "name": "OPD-PC1", "label": "OPD PC 1", "port": "FastEthernet0/1", "ip_mode": "dhcp" },
+        { "name": "OPD-PC2", "label": "OPD PC 2", "port": "FastEthernet0/2", "ip_mode": "dhcp" }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "ICU",
+      "department": "ICU",
+      "role": "Critical patient care",
+      "cidr": "192.168.10.32/27",
+      "network": "192.168.10.32",
+      "gateway": "192.168.10.33",
+      "broadcast": "192.168.10.63",
+      "dhcp": {
+        "enabled": true,
+        "pool_name": "POOL_ICU",
+        "excluded_start": "192.168.10.33",
+        "excluded_end": "192.168.10.41",
+        "range_start": "192.168.10.42",
+        "range_end": "192.168.10.62"
+      },
+      "records_access": "permit",
+      "records_access_reason": "Critical care",
+      "switch": "CLINICAL",
+      "access_ports": ["FastEthernet0/3", "FastEthernet0/4"],
+      "hosts": [
+        { "name": "ICU-PC1", "label": "ICU PC 1", "port": "FastEthernet0/3", "ip_mode": "dhcp" },
+        { "name": "ICU-PC2", "label": "ICU PC 2", "port": "FastEthernet0/4", "ip_mode": "dhcp" }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "PATHOLOGY",
+      "department": "Pathology",
+      "role": "Diagnostic tests",
+      "cidr": "192.168.10.64/27",
+      "network": "192.168.10.64",
+      "gateway": "192.168.10.65",
+      "broadcast": "192.168.10.95",
+      "dhcp": {
+        "enabled": true,
+        "pool_name": "POOL_PATHOLOGY",
+        "excluded_start": "192.168.10.65",
+        "excluded_end": "192.168.10.73",
+        "range_start": "192.168.10.74",
+        "range_end": "192.168.10.94"
+      },
+      "records_access": "permit",
+      "records_access_reason": "Diagnostic support",
+      "switch": "CLINICAL",
+      "access_ports": ["FastEthernet0/5", "FastEthernet0/6"],
+      "hosts": [
+        { "name": "PATH-PC1", "label": "Pathology PC 1", "port": "FastEthernet0/5", "ip_mode": "dhcp" },
+        { "name": "PATH-PC2", "label": "Pathology PC 2", "port": "FastEthernet0/6", "ip_mode": "dhcp" }
+      ]
+    },
+    {
+      "id": 40,
+      "name": "PHARMACY",
+      "department": "Pharmacy",
+      "role": "Medicine dispensing",
+      "cidr": "192.168.10.96/27",
+      "network": "192.168.10.96",
+      "gateway": "192.168.10.97",
+      "broadcast": "192.168.10.127",
+      "dhcp": {
+        "enabled": true,
+        "pool_name": "POOL_PHARMACY",
+        "excluded_start": "192.168.10.97",
+        "excluded_end": "192.168.10.105",
+        "range_start": "192.168.10.106",
+        "range_end": "192.168.10.126"
+      },
+      "records_access": "deny",
+      "records_access_reason": "No full-record access",
+      "switch": "SERVICES",
+      "access_ports": ["FastEthernet0/1", "FastEthernet0/2"],
+      "hosts": [
+        { "name": "PHARM-PC1", "label": "Pharmacy PC 1", "port": "FastEthernet0/1", "ip_mode": "dhcp" },
+        { "name": "PHARM-PC2", "label": "Pharmacy PC 2", "port": "FastEthernet0/2", "ip_mode": "dhcp" }
+      ]
+    },
+    {
+      "id": 50,
+      "name": "RECEPTION",
+      "department": "Reception",
+      "role": "Patient registration",
+      "cidr": "192.168.10.128/27",
+      "network": "192.168.10.128",
+      "gateway": "192.168.10.129",
+      "broadcast": "192.168.10.159",
+      "dhcp": {
+        "enabled": true,
+        "pool_name": "POOL_RECEPTION",
+        "excluded_start": "192.168.10.129",
+        "excluded_end": "192.168.10.137",
+        "range_start": "192.168.10.138",
+        "range_end": "192.168.10.158"
+      },
+      "records_access": "deny",
+      "records_access_reason": "No full-record access",
+      "switch": "SERVICES",
+      "access_ports": ["FastEthernet0/3", "FastEthernet0/4"],
+      "hosts": [
+        { "name": "RECEP-PC1", "label": "Reception PC 1", "port": "FastEthernet0/3", "ip_mode": "dhcp" },
+        { "name": "RECEP-PC2", "label": "Reception PC 2", "port": "FastEthernet0/4", "ip_mode": "dhcp" }
+      ]
+    },
+    {
+      "id": 60,
+      "name": "ADMINISTRATION",
+      "department": "Administration",
+      "role": "Administrative tasks",
+      "cidr": "192.168.10.160/27",
+      "network": "192.168.10.160",
+      "gateway": "192.168.10.161",
+      "broadcast": "192.168.10.191",
+      "dhcp": {
+        "enabled": true,
+        "pool_name": "POOL_ADMIN",
+        "excluded_start": "192.168.10.161",
+        "excluded_end": "192.168.10.169",
+        "range_start": "192.168.10.170",
+        "range_end": "192.168.10.190"
+      },
+      "records_access": "deny",
+      "records_access_reason": "No full-record access",
+      "switch": "SERVICES",
+      "access_ports": ["FastEthernet0/5", "FastEthernet0/6"],
+      "hosts": [
+        { "name": "ADMIN-PC1", "label": "Administration PC 1", "port": "FastEthernet0/5", "ip_mode": "dhcp" },
+        { "name": "ADMIN-PC2", "label": "Administration PC 2", "port": "FastEthernet0/6", "ip_mode": "dhcp" }
+      ]
+    },
+    {
+      "id": 70,
+      "name": "RECORDS",
+      "department": "Records Server",
+      "role": "Simulated clinical records service",
+      "cidr": "192.168.10.192/27",
+      "network": "192.168.10.192",
+      "gateway": "192.168.10.193",
+      "broadcast": "192.168.10.223",
+      "dhcp": {
+        "enabled": false
+      },
+      "records_access": "server_vlan",
+      "records_access_reason": "Destination protected VLAN",
+      "switch": "CORE",
+      "access_ports": ["FastEthernet0/3"],
+      "hosts": [
+        {
+          "name": "RECORDS",
+          "label": "Records Server",
+          "port": "FastEthernet0/3",
+          "ip_mode": "static",
+          "static_ip": "192.168.10.194",
+          "subnet_mask": "255.255.255.224",
+          "gateway": "192.168.10.193",
+          "services": ["HTTP"]
+        }
+      ]
+    }
+  ],
+  "devices": {
+    "router": {
+      "hostname": "R1",
+      "model": "Cisco 2911",
+      "trunk_interface": "GigabitEthernet0/0",
+      "config_file": "configs/R1_router.cfg"
+    },
+    "switches": [
+      {
+        "hostname": "CORE",
+        "model": "Cisco 2960",
+        "role": "Core distribution switch",
+        "vlans": [10, 20, 30, 40, 50, 60, 70],
+        "config_file": "configs/CORE_switch.cfg",
+        "trunks": [
+          {
+            "interface": "GigabitEthernet0/1",
+            "description": "Uplink to R1 G0/0 (Router-on-a-Stick)",
+            "allowed_vlans": [10, 20, 30, 40, 50, 60, 70]
+          },
+          {
+            "interface": "FastEthernet0/1",
+            "description": "Trunk to CLINICAL F0/24",
+            "allowed_vlans": [10, 20, 30]
+          },
+          {
+            "interface": "FastEthernet0/2",
+            "description": "Trunk to SERVICES F0/24",
+            "allowed_vlans": [40, 50, 60]
+          }
+        ],
+        "access_ports": [
+          {
+            "interface": "FastEthernet0/3",
+            "vlan": 70,
+            "description": "RECORDS Server (VLAN 70)"
+          }
+        ]
+      },
+      {
+        "hostname": "CLINICAL",
+        "model": "Cisco 2960",
+        "role": "Clinical access switch",
+        "vlans": [10, 20, 30],
+        "config_file": "configs/CLINICAL_switch.cfg",
+        "trunks": [
+          {
+            "interface": "FastEthernet0/24",
+            "description": "Uplink to CORE F0/1",
+            "allowed_vlans": [10, 20, 30]
+          }
+        ],
+        "access_ports": [
+          { "interface": "FastEthernet0/1", "vlan": 10, "description": "OPD PC 1" },
+          { "interface": "FastEthernet0/2", "vlan": 10, "description": "OPD PC 2" },
+          { "interface": "FastEthernet0/3", "vlan": 20, "description": "ICU PC 1" },
+          { "interface": "FastEthernet0/4", "vlan": 20, "description": "ICU PC 2" },
+          { "interface": "FastEthernet0/5", "vlan": 30, "description": "Pathology PC 1" },
+          { "interface": "FastEthernet0/6", "vlan": 30, "description": "Pathology PC 2" }
+        ]
+      },
+      {
+        "hostname": "SERVICES",
+        "model": "Cisco 2960",
+        "role": "Services access switch",
+        "vlans": [40, 50, 60],
+        "config_file": "configs/SERVICES_switch.cfg",
+        "trunks": [
+          {
+            "interface": "FastEthernet0/24",
+            "description": "Uplink to CORE F0/2",
+            "allowed_vlans": [40, 50, 60]
+          }
+        ],
+        "access_ports": [
+          { "interface": "FastEthernet0/1", "vlan": 40, "description": "Pharmacy PC 1" },
+          { "interface": "FastEthernet0/2", "vlan": 40, "description": "Pharmacy PC 2" },
+          { "interface": "FastEthernet0/3", "vlan": 50, "description": "Reception PC 1" },
+          { "interface": "FastEthernet0/4", "vlan": 50, "description": "Reception PC 2" },
+          { "interface": "FastEthernet0/5", "vlan": 60, "description": "Administration PC 1" },
+          { "interface": "FastEthernet0/6", "vlan": 60, "description": "Administration PC 2" }
+        ]
+      }
+    ]
+  },
+  "links": [
+    { "source": "R1", "source_port": "GigabitEthernet0/0", "destination": "CORE", "destination_port": "GigabitEthernet0/1", "mode": "trunk", "vlans": [10, 20, 30, 40, 50, 60, 70], "cable": "Copper Straight-Through" },
+    { "source": "CORE", "source_port": "FastEthernet0/1", "destination": "CLINICAL", "destination_port": "FastEthernet0/24", "mode": "trunk", "vlans": [10, 20, 30], "cable": "Copper Cross-Over" },
+    { "source": "CORE", "source_port": "FastEthernet0/2", "destination": "SERVICES", "destination_port": "FastEthernet0/24", "mode": "trunk", "vlans": [40, 50, 60], "cable": "Copper Cross-Over" },
+    { "source": "CORE", "source_port": "FastEthernet0/3", "destination": "RECORDS", "destination_port": "FastEthernet0", "mode": "access", "vlans": [70], "cable": "Copper Straight-Through" },
+    { "source": "CLINICAL", "source_port": "FastEthernet0/1", "destination": "OPD-PC1", "destination_port": "FastEthernet0", "mode": "access", "vlans": [10], "cable": "Copper Straight-Through" },
+    { "source": "CLINICAL", "source_port": "FastEthernet0/2", "destination": "OPD-PC2", "destination_port": "FastEthernet0", "mode": "access", "vlans": [10], "cable": "Copper Straight-Through" },
+    { "source": "CLINICAL", "source_port": "FastEthernet0/3", "destination": "ICU-PC1", "destination_port": "FastEthernet0", "mode": "access", "vlans": [20], "cable": "Copper Straight-Through" },
+    { "source": "CLINICAL", "source_port": "FastEthernet0/4", "destination": "ICU-PC2", "destination_port": "FastEthernet0", "mode": "access", "vlans": [20], "cable": "Copper Straight-Through" },
+    { "source": "CLINICAL", "source_port": "FastEthernet0/5", "destination": "PATH-PC1", "destination_port": "FastEthernet0", "mode": "access", "vlans": [30], "cable": "Copper Straight-Through" },
+    { "source": "CLINICAL", "source_port": "FastEthernet0/6", "destination": "PATH-PC2", "destination_port": "FastEthernet0", "mode": "access", "vlans": [30], "cable": "Copper Straight-Through" },
+    { "source": "SERVICES", "source_port": "FastEthernet0/1", "destination": "PHARM-PC1", "destination_port": "FastEthernet0", "mode": "access", "vlans": [40], "cable": "Copper Straight-Through" },
+    { "source": "SERVICES", "source_port": "FastEthernet0/2", "destination": "PHARM-PC2", "destination_port": "FastEthernet0", "mode": "access", "vlans": [40], "cable": "Copper Straight-Through" },
+    { "source": "SERVICES", "source_port": "FastEthernet0/3", "destination": "RECEP-PC1", "destination_port": "FastEthernet0", "mode": "access", "vlans": [50], "cable": "Copper Straight-Through" },
+    { "source": "SERVICES", "source_port": "FastEthernet0/4", "destination": "RECEP-PC2", "destination_port": "FastEthernet0", "mode": "access", "vlans": [50], "cable": "Copper Straight-Through" },
+    { "source": "SERVICES", "source_port": "FastEthernet0/5", "destination": "ADMIN-PC1", "destination_port": "FastEthernet0", "mode": "access", "vlans": [60], "cable": "Copper Straight-Through" },
+    { "source": "SERVICES", "source_port": "FastEthernet0/6", "destination": "ADMIN-PC2", "destination_port": "FastEthernet0", "mode": "access", "vlans": [60], "cable": "Copper Straight-Through" }
+  ],
+  "acl": {
+    "name": "ACL_RECORDS_OUT",
+    "type": "extended",
+    "applied_device": "R1",
+    "applied_interface": "GigabitEthernet0/0.70",
+    "direction": "out",
+    "protected_server_ip": "192.168.10.194",
+    "protected_subnet": "192.168.10.192/27",
+    "rules": [
+      {
+        "seq": 10,
+        "action": "permit",
+        "protocol": "ip",
+        "source_cidr": "192.168.10.0/27",
+        "destination": "host 192.168.10.194",
+        "remark": "Allow OPD (VLAN 10) to Records Server"
+      },
+      {
+        "seq": 20,
+        "action": "permit",
+        "protocol": "ip",
+        "source_cidr": "192.168.10.32/27",
+        "destination": "host 192.168.10.194",
+        "remark": "Allow ICU (VLAN 20) to Records Server"
+      },
+      {
+        "seq": 30,
+        "action": "permit",
+        "protocol": "ip",
+        "source_cidr": "192.168.10.64/27",
+        "destination": "host 192.168.10.194",
+        "remark": "Allow Pathology (VLAN 30) to Records Server"
+      },
+      {
+        "seq": 40,
+        "action": "deny",
+        "protocol": "ip",
+        "source_cidr": "192.168.10.96/27",
+        "destination_cidr": "192.168.10.192/27",
+        "remark": "Deny Pharmacy (VLAN 40) to Records VLAN"
+      },
+      {
+        "seq": 50,
+        "action": "deny",
+        "protocol": "ip",
+        "source_cidr": "192.168.10.128/27",
+        "destination_cidr": "192.168.10.192/27",
+        "remark": "Deny Reception (VLAN 50) to Records VLAN"
+      },
+      {
+        "seq": 60,
+        "action": "deny",
+        "protocol": "ip",
+        "source_cidr": "192.168.10.160/27",
+        "destination_cidr": "192.168.10.192/27",
+        "remark": "Deny Administration (VLAN 60) to Records VLAN"
+      },
+      {
+        "seq": 70,
+        "action": "deny",
+        "protocol": "ip",
+        "source": "any",
+        "destination_cidr": "192.168.10.192/27",
+        "remark": "Explicit deny all other sources to Records VLAN"
+      }
+    ]
+  }
+}

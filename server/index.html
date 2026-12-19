@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Clinical Records Server - Hospital Departmental Network (Demo)</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; margin: 24px; color: #1f2937; background-color: #f8fafc; }
+    .container { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #cbd5e1; padding: 20px 24px; }
+    h1 { color: #0f4c81; font-size: 22px; margin-top: 0; border-bottom: 2px solid #0f4c81; padding-bottom: 8px; }
+    .notice { background: #fef3c7; border: 1px solid #f59e0b; padding: 10px 12px; font-size: 13px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+    th { background-color: #e2e8f0; color: #0f172a; }
+    .meta { font-size: 12px; color: #475569; margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Hospital Clinical Records Service (Simulation Demo)</h1>
+    <div class="notice">
+      <strong>NOTICE:</strong> All patient records displayed below are entirely <strong>fictitious</strong>
+      for educational demonstration in Cisco Packet Tracer (VLAN 70 &mdash; 192.168.10.194).
+      Access is restricted by Router <code>R1</code> extended ACL <code>ACL_RECORDS_OUT</code>
+      to authorized clinical departments: <strong>OPD (VLAN 10)</strong>,
+      <strong>ICU (VLAN 20)</strong>, and <strong>Pathology (VLAN 30)</strong>.
+    </div>
+
+    <table>
+      <tr>
+        <th>Record ID</th>
+        <th>Fictitious Patient</th>
+        <th>Department</th>
+        <th>Ward / Test Note</th>
+        <th>Status</th>
+      </tr>
+      <tr>
+        <td>DEMO-1001</td>
+        <td>Aarav Sen (Fictitious)</td>
+        <td>OPD</td>
+        <td>Routine consultation &mdash; follow-up in 14 days</td>
+        <td>Active</td>
+      </tr>
+      <tr>
+        <td>DEMO-1002</td>
+        <td>Meera Kapoor (Fictitious)</td>
+        <td>ICU</td>
+        <td>Continuous vitals observation &mdash; stable</td>
+        <td>Under Monitoring</td>
+      </tr>
+      <tr>
+        <td>DEMO-1003</td>
+        <td>Rohan Dutta (Fictitious)</td>
+        <td>Pathology</td>
+        <td>Complete blood count sample logged</td>
+        <td>Report Pending</td>
+      </tr>
+      <tr>
+        <td>DEMO-1004</td>
+        <td>Ananya Roy (Fictitious)</td>
+        <td>OPD</td>
+        <td>General checkup &mdash; vitals normal</td>
+        <td>Closed</td>
+      </tr>
+      <tr>
+        <td>DEMO-1005</td>
+        <td>Vikram Chatterjee (Fictitious)</td>
+        <td>ICU</td>
+        <td>Post-observation review completed</td>
+        <td>Transferred</td>
+      </tr>
+    </table>
+
+    <div class="meta">
+      Server Hostname: <strong>RECORDS</strong> |
+      IPv4 Address: <strong>192.168.10.194/27</strong> |
+      Default Gateway: <strong>192.168.10.193</strong> |
+      VLAN: <strong>70</strong><br>
+      Course: Computer Networks (BTS59116) &mdash; Brainware University B.Tech CSE PBL Demonstration
+    </div>
+  </div>
+</body>
+</html>
